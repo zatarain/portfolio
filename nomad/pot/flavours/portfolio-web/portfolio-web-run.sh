@@ -24,9 +24,4 @@ if [ "$1" == "--only-build" ]; then
   # Keep only runtime dependencies for the production server.
   pnpm prune --prod
 
-  echo "Web application build complete"
-  exit 0
-else
-  # Run the Next.js server
-  exec pnpm run start
-fi
+echo "Web application build complete"
