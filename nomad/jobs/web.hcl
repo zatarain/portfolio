@@ -51,7 +51,7 @@ job "portfolio-web" {
         command = "sh"
         args = [
           "-c",
-          "exec jexec -d /var/web portfolio-web pnpm run start"
+          "exec pot exec -p portfolio-web portfolio-web-run"
         ]
       }
 

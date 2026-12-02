@@ -25,3 +25,6 @@ if [ "$1" == "--only-build" ]; then
   pnpm prune --prod
 
 echo "Web application build complete"
+
+# Run the Next.js server
+exec pnpm run start
