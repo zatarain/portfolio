@@ -1,1 +1,1 @@
-set-cmd -c "portfolio-web-run"
+set-cmd -c "portfolio-web-run --only-build"

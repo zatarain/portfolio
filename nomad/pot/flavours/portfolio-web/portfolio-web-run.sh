@@ -11,19 +11,22 @@ if [ -f "$WEB_DIR/.env" ]; then
 	set +a
 fi
 
-# Install Node dependencies. Use the committed lockfile; fail rather than
-# silently resolving a different dependency graph.
-echo "Installing Node dependencies..."
-pnpm install --frozen-lockfile
+if [ "$1" == "--only-build" ]; then
+	# Install Node dependencies. Use the committed lockfile; fail rather than
+	# silently resolving a different dependency graph.
+	echo "Installing Node dependencies..."
+	pnpm install --frozen-lockfile
 
-# Build Next.js application
-echo "Building Next.js application..."
-pnpm run build
+	# Build Next.js application
+	echo "Building Next.js application..."
+	pnpm run build
 
-# Keep only runtime dependencies for the production server.
-pnpm prune --prod
+	# Keep only runtime dependencies for the production server.
+	pnpm prune --prod
 
-echo "Web application build complete"
-
-# Run the Next.js server
-exec pnpm run start
+	echo "Web application build complete"
+	exit 0
+else
+	# Run the Next.js server
+	exec pnpm run start
+fi
