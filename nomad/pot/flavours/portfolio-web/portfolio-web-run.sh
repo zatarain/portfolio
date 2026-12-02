@@ -24,3 +24,6 @@ pnpm run build
 pnpm prune --prod
 
 echo "Web application build complete"
+
+# Run the Next.js server
+exec pnpm run start

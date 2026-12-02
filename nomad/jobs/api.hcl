@@ -52,7 +52,7 @@ job "portfolio-api" {
         command = "sh"
         args = [
           "-c",
-          "exec jexec -d /var/api portfolio-api bundle exec puma -b tcp://0.0.0.0:3000"
+          "exec pot exec -p portfolio-api portfolio-api-run"
         ]
       }
 
