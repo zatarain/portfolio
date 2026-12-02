@@ -9,49 +9,51 @@
 #   Character.create(name: 'Luke', movie: movies.first)
 
 if Rails.env.development? || Rails.configuration.needs_seeds
-  # Populating train_stations from trainline data to generate the spatial layer
-  connection = ActiveRecord::Base.connection
-  connection.execute('TRUNCATE stadia')
-  connection.execute('TRUNCATE train_stations')
+  seeded_stadiums = %w[anfield-road wembley-stadium hampden-park millennium-stadium]
+  complete_seed = TrainStation.exists? && Stadium.where(slug: seeded_stadiums).count == seeded_stadiums.length
 
-  ActiveRecord::Base.transaction do
-    connection.execute(File.read(Rails.configuration.trainline_eu_dataset))
-    connection.execute <<~SQL.squish
-      SELECT SETVAL('train_stations_id_seq', (SELECT MAX(id) FROM train_stations));
-    SQL
+  unless complete_seed
+    connection = ActiveRecord::Base.connection
+
+    ActiveRecord::Base.transaction do
+      connection.execute('TRUNCATE stadia, train_stations RESTART IDENTITY')
+      connection.execute(File.read(Rails.configuration.trainline_eu_dataset))
+      connection.execute <<~SQL.squish
+        SELECT SETVAL('train_stations_id_seq', (SELECT MAX(id) FROM train_stations));
+      SQL
+
+      Stadium.create!(
+        [
+          {
+            name: 'Anfield Road',
+            slug: 'anfield-road',
+            team: 'Liverpool F. C.',
+            latitude: 53.43083,
+            longitude: -2.96083,
+          },
+          {
+            name: 'Wembley Stadium',
+            slug: 'wembley-stadium',
+            team: 'England National Football Team',
+            latitude: 51.555556,
+            longitude: -0.279444,
+          },
+          {
+            name: 'Hampden Park',
+            slug: 'hampden-park',
+            team: 'Scotland National Football Team',
+            latitude: 55.8259,
+            longitude: -4.2520,
+          },
+          {
+            name: 'Millennium Stadium',
+            slug: 'millennium-stadium',
+            team: 'Wales National Football Team',
+            latitude: 51.4781,
+            longitude: -3.1825,
+          },
+        ],
+      )
+    end
   end
-
-  # Populating few initial stadiums
-  Stadium.create(
-    [
-      {
-        name: 'Anfield Road',
-        slug: 'anfield-road',
-        team: 'Liverpool F. C.',
-        latitude: 53.43083,
-        longitude: -2.96083,
-      },
-      {
-        name: 'Wembley Stadium',
-        slug: 'wembley-stadium',
-        team: 'England National Football Team',
-        latitude: 51.555556,
-        longitude: -0.279444,
-      },
-      {
-        name: 'Hampden Park',
-        slug: 'hampden-park',
-        team: 'Scotland National Football Team',
-        latitude: 55.8259,
-        longitude: -4.2520,
-      },
-      {
-        name: 'Millennium Stadium',
-        slug: 'millennium-stadium',
-        team: 'Wales National Football Team',
-        latitude: 51.4781,
-        longitude: -3.1825,
-      },
-    ],
-  )
 end

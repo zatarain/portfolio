@@ -64,8 +64,9 @@ Example: `databases.sh`
 #!/bin/sh
 ASSUME_ALWAYS_YES=yes pkg bootstrap
 pkg install -y postgresql14-server
-mkdir -p /var/lib/postgresql/data/pgdata
-su postgres -c "/usr/local/bin/initdb -D /var/lib/postgresql/data/pgdata"
+pkg install -y postgis35
+mkdir -p /var/db/postgresql/pgdata
+su postgres -c "/usr/local/bin/initdb -D /var/db/postgresql/pgdata"
 ```
 
 ### 3. Command File (-cmd)
@@ -73,7 +74,7 @@ Sets the main startup command:
 
 Example: `databases-cmd`
 ```
-set-cmd -c "su postgres -c 'postgres -D /var/lib/postgresql/data/pgdata'"
+set-cmd -c "postgres-nomad-start --only-init"
 ```
 
 ## Deployment Workflow
@@ -119,6 +120,12 @@ nomad job run nomad/jobs/nginx.hcl
 nomad job run nomad/jobs/api.hcl
 nomad job run nomad/jobs/web.hcl
 ```
+
+The database pot mounts its persistent ZFS dataset at `/var/db` and stores
+PostgreSQL data in `/var/db/postgresql/pgdata`. The PostgreSQL Nomad task
+reconciles the `portfolio` login and database before opening the network
+listener. The API waits for that database, runs migrations, and loads the
+production seeds when they are missing.
 
 ## File Structure
 

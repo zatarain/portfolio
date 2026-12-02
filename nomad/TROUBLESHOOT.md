@@ -40,13 +40,13 @@ pot exec databases netstat -an | grep 5432
 pot exec portfolio-api psql -h databases -U portfolio -d portfolio -c "SELECT 1;"
 
 # Check credentials
-echo $POSTGRES_PASSWORD
-echo $POSTGRES_USERNAME
+[ -n "$POSTGRES_PASSWORD" ] && echo "PostgreSQL password is set" || echo "PostgreSQL password is missing"
+printf 'PostgreSQL username: %s\n' "$POSTGRES_USERNAME"
 ```
 
 **Solution:**
 - Ensure `POSTGRES_HOST` environment variable is correct (likely `databases` for jail hostname)
-- Verify credentials in `env.sh` match database initialization
+- Verify the Nomad PostgreSQL and API templates use the same credentials
 - Check database permissions: `psql -U postgres -c "SELECT * FROM pg_user;"`
 - Initialize database if not done: `nomad job restart postgres`
 
@@ -97,15 +97,15 @@ pfctl -s rules | head -20
 ls -la /data/databases/
 
 # Check PostgreSQL is initialized
-pot exec databases ls -la /var/lib/postgresql/data/pgdata/
+pot exec databases ls -la /var/db/postgresql/pgdata/
 
 # Check PostgreSQL configuration
-pot exec databases cat /var/lib/postgresql/data/pgdata/postgresql.conf | grep listen_addresses
+pot exec databases cat /var/db/postgresql/pgdata/postgresql.conf | grep listen_addresses
 ```
 
 **Solution:**
 - Ensure `/data/databases` has correct permissions (700 for postgres user)
-- Re-initialize if corrupted: `pot exec databases rm -rf /var/lib/postgresql/data/pgdata/*`
+- Back up the database dataset before replacing a cluster; do not remove files from a running PostgreSQL data directory.
 - Then restart job: `nomad job restart postgres`
 
 #### Database won't initialize
@@ -113,17 +113,15 @@ pot exec databases cat /var/lib/postgresql/data/pgdata/postgresql.conf | grep li
 # Check Nomad job logs
 nomad alloc logs <postgres-allocation-id>
 
-# Check if initialization script ran
-pot exec databases ls -la /tmp/init-postgres.sh
-
-# Manually initialize
-pot exec databases su - postgres -c "initdb -D /var/lib/postgresql/data/pgdata"
+# Check PostgreSQL allocation logs for initialization or provisioning errors
+nomad alloc logs -stderr <postgres-allocation-id>
 ```
 
 **Solution:**
 - Check that PostgreSQL package installed correctly: `pot exec databases pkg list | grep postgresql`
-- Verify initialization script in postgres.hcl template section
-- Manual initialization may be needed for first setup
+- Ensure the Nomad `POSTGRES_PASSWORD` variable is configured
+- Confirm the database ZFS dataset is mounted at `/var/db` and writable by `postgres`
+- The startup script initializes an empty data directory automatically; do not run `initdb` against an existing cluster
 
 #### "FATAL: remaining connection slots are reserved"
 ```sh

@@ -20,21 +20,20 @@ job "postgres" {
         command = "sh"
         args = [
           "-c",
-          "exec pot exec -p databases /usr/local/bin/postgres-nomad-start"
+          "printf '%s\\n' \"$POSTGRES_USERNAME\" \"$POSTGRES_PASSWORD\" \"$POSTGRES_DB\" | pot exec -e PGDATA=\"$PGDATA\" -p databases /usr/local/bin/postgres-nomad-start --credentials-stdin"
         ]
       }
 
-      # Environment variables
       env {
-        POSTGRES_HOST_AUTH_METHOD = "md5"
-        PGDATA                    = "/var/lib/postgresql/data/pgdata"
+        PGDATA = "/var/db/postgresql/pgdata"
       }
 
-      # Read secrets from Nomad or local file
+      # Pass the secret over stdin because pot exec starts the jail command with a clean environment.
       template {
         data        = file("nomad/jobs/scripts/postgres.env")
         destination = "local/postgres.env"
         env         = true
+        perms       = "0600"
       }
 
       # Resource allocation
