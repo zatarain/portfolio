@@ -22,6 +22,8 @@ if [ ! -f "$PGDATA/PG_VERSION" ]; then
   su postgres -c "/usr/local/bin/initdb -D $PGDATA"
 fi
 
-# Start PostgreSQL
-echo "Starting PostgreSQL..."
-su postgres -c "postgres -D $PGDATA -c listen_addresses=0.0.0.0"
+if [ "$1" != "--only-init" ]; then
+  # Start PostgreSQL
+  echo "Starting PostgreSQL..."
+  su postgres -c "postgres -D $PGDATA -c listen_addresses=0.0.0.0"
+fi

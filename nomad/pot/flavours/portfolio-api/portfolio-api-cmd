@@ -1,1 +1,1 @@
-set-cmd -c "portfolio-api-run"
+set-cmd -c "portfolio-api-run --only-build"
