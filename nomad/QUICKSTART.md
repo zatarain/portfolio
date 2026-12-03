@@ -90,6 +90,7 @@ pot show portfolio-api
 ```bash
 # PostgreSQL
 pot exec -p databases psql -U postgres -d postgres -c "SELECT 1;"
+pot exec -p databases psql -U portfolio -d portfolio -c "SELECT 1;"
 
 # Rails
 pot exec -p portfolio-api ps aux | grep puma
@@ -144,8 +145,8 @@ ssh root@server sudo pot config
 # Check inside jail
 pot exec -p databases service postgresql status
 
-# Initialize manually if needed
-pot exec -p databases su postgres -c "/usr/local/bin/initdb -D /var/lib/postgresql/data/pgdata"
+# Only for an empty data directory; normal startup initializes it automatically
+pot exec -p databases su postgres -c "/usr/local/bin/initdb -D /var/db/postgresql/pgdata"
 ```
 
 ## Additional Resources

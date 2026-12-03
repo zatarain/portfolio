@@ -3,4 +3,5 @@ set-attribute -A persistent -V YES
 copy-in -c -s /usr/local/etc/pot/flavours/postgresql.conf -d /root/postgresql.conf
 copy-in -c -s /usr/local/etc/pot/flavours/pg_hba.conf -d /root/pg_hba.conf
 copy-in -c -s /usr/local/etc/pot/flavours/postgres-start.sh -d /usr/local/bin/postgres-nomad-start
+copy-in -c -s /usr/local/etc/pot/flavours/postgres-provision.sql -d /usr/local/etc/postgres-provision.sql
 mount-in -p databases -z zroot/databases -m /var/db

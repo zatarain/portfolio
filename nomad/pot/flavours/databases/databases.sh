@@ -8,19 +8,22 @@ set -e
 # Disable rc.d startup for PostgreSQL (will be managed by Nomad)
 sysrc postgresql_enable="NO" 2>/dev/null || true
 
-# PostgreSQL data directory (inside jail - guaranteed to exist and be writable)
-PGDATA="/var/lib/postgresql/data/pgdata"
+# The API migrations require PostGIS and its address-standardizer extensions.
+ASSUME_ALWAYS_YES=yes pkg install -y postgis35
+
+# PostgreSQL data directory on the persistent /var/db mount
+PGDATA="/var/db/postgresql/pgdata"
 
 # Create PostgreSQL data directory
 mkdir -p "$PGDATA"
-chown postgres:postgres /var/lib/postgresql/data
+chown postgres:postgres "$(dirname "$PGDATA")"
 chown postgres:postgres "$PGDATA"
 chmod 700 "$PGDATA"
 
 # Initialize database cluster if not already initialized
 if [ ! -f "$PGDATA/PG_VERSION" ]; then
   echo "Initializing PostgreSQL cluster at $PGDATA..."
-  su postgres -c "/usr/local/bin/initdb -D $PGDATA" || true
+  su postgres -c "/usr/local/bin/initdb -D '$PGDATA'"
 fi
 
 # Installing configuration files staged by copy-in

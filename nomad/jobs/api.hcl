@@ -30,6 +30,7 @@ job "portfolio-api" {
         data        = file("nomad/jobs/scripts/api.env")
         destination = "secrets/api.env"
         env         = true
+        perms       = "0600"
       }
 
       # Run setup only once at startup
