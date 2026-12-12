@@ -114,7 +114,7 @@ jobs:
       - name: Run unit tests
         run: cd web && pnpm install --frozen-lockfile && pnpm test --coverage --coveragePathIgnorePatterns='.*\.css'
       - name: Upload coverage report to CodeCov
-        uses: codecov/codecov-action@v6
+        uses: codecov/codecov-action@v7
         with:
           directory: ./web/coverage/
           flags: front-end
