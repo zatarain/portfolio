@@ -32,7 +32,7 @@ jobs:
           fi
           echo environment=$environment >> "$GITHUB_OUTPUT"
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Installing ruby and dependencies
         uses: ruby/setup-ruby@v1
         with:
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Installing ruby and dependencies
         uses: ruby/setup-ruby@v1
         with:
@@ -77,7 +77,7 @@ jobs:
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Installing ruby and dependencies
         uses: ruby/setup-ruby@v1
         with:
@@ -112,7 +112,7 @@ jobs:
       AWS_ROLE_TO_ASUME: arn:aws:iam::${{ secrets.AWS_ENV_ID }}:role/github
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Show current directory
         run: pwd
       - name: Set up Docker Buildx
