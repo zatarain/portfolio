@@ -1,11 +1,18 @@
 #!/bin/sh
 set -e
-mkdir -p /data/reverse-proxy/certs
 
-cp /usr/local/etc/letsencrypt/live/zatara.in/fullchain.pem /data/reverse-proxy/certs/zatara.in.fullchain.pem
-cp /usr/local/etc/letsencrypt/live/zatara.in/privkey.pem  /data/reverse-proxy/certs/zatara.in.key
+HP_BUILD_CONTEXT="${HP_BUILD_CONTEXT:-/home/ulises/zatarain/portfolio/hp/reverse-proxy}"
+CERT_DIR="${HP_BUILD_CONTEXT}/certs"
 
-pot exec -p reverse-proxy nginx -s reload
+mkdir -p "$CERT_DIR"
+cp /usr/local/etc/letsencrypt/live/zatara.in/fullchain.pem "$CERT_DIR/zatara.in.fullchain.pem"
+cp /usr/local/etc/letsencrypt/live/zatara.in/privkey.pem  "$CERT_DIR/zatara.in.key"
+chmod 600 "$CERT_DIR/zatara.in.key"
+
+# harry-potter v0.1.0 has no runtime volumes, so rebuild the image with the
+# renewed certificate and restart the Nomad job to replace the jail.
+hp build -t reverse-proxy:latest "$HP_BUILD_CONTEXT"
+nomad job restart -yes nginx
 
 # pfSense+ and Pi-hole deployment script
 

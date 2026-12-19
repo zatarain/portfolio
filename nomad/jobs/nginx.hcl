@@ -24,14 +24,15 @@ job "nginx" {
         command = "sh"
         args = [
           "-c",
-          "exec pot exec -p reverse-proxy nginx -g 'daemon off;'"
+          "exec $NOMAD_TASK_DIR/reverse-proxy-hp"
         ]
       }
 
-      # Environment variables
-      env {
-        NGINX_WORKER_PROCESSES = "auto"
-        NGINX_WORKER_CONNECTIONS = "1024"
+      # Launcher for the harry-potter reverse-proxy jail
+      template {
+        data        = file("nomad/jobs/scripts/reverse-proxy-hp.sh")
+        destination = "local/reverse-proxy-hp"
+        perms       = "755"
       }
 
       # Resource allocation
@@ -62,7 +63,8 @@ job "nginx" {
     value     = "freebsd"
   }
 
-  # Note: Config and certificates are managed within the Pot jail filesystem
+  # Note: Config and certificates are baked into the harry-potter image by
+  # hp/reverse-proxy/Jailfile; rebuild the image before restarting this job.
   # Update strategy
   update {
     max_parallel      = 1
