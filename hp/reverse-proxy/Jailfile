@@ -1,0 +1,27 @@
+# Nginx reverse proxy for the portfolio environment.
+# Replaces the Potluck-based reverse-proxy pot with a harry-potter image.
+FROM freebsd:14.5-RELEASE
+
+ENV NGINX_WORKER_PROCESSES=auto \
+    NGINX_WORKER_CONNECTIONS=1024
+
+# Bootstrap pkg and install Nginx; keep the package cache out of the image.
+RUN env ASSUME_ALWAYS_YES=yes pkg bootstrap -y \
+ && env ASSUME_ALWAYS_YES=yes pkg install -y nginx \
+ && rm -rf /var/cache/pkg/*
+
+# Portfolio proxy configuration, mirroring the pot flavour copy-in paths.
+COPY --chmod=0644 nginx.conf /usr/local/etc/nginx/nginx.conf
+COPY --chmod=0644 zatara.in.conf /usr/local/etc/nginx/conf.d/zatara.in.conf
+
+# TLS material referenced by zatara.in.conf.
+# v0.1.0 has no runtime volumes, so certificates are baked in at build time.
+COPY --chmod=0600 certs/zatara.in.fullchain.pem /opt/custom/var/db/certs/zatara.in.fullchain.pem
+COPY --chmod=0600 certs/zatara.in.key /opt/custom/var/db/certs/zatara.in.key
+
+# Fail the build now rather than at runtime if the configuration or certs are invalid.
+RUN /usr/local/sbin/nginx -t
+
+EXPOSE 80 443
+ENTRYPOINT ["/usr/local/sbin/nginx"]
+CMD ["-g", "daemon off;"]
