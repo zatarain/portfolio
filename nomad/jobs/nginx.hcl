@@ -21,7 +21,7 @@ job "nginx" {
       driver = "raw_exec"
 
       config {
-        command = "/usr/local/bin/hp"
+        command = "hp"
         args = [
           "run",
           "--name", "reverse-proxy",
