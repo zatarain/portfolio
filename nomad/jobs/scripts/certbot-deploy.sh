@@ -1,11 +1,34 @@
 #!/bin/sh
 set -e
-mkdir -p /data/reverse-proxy/certs
 
-cp /usr/local/etc/letsencrypt/live/zatara.in/fullchain.pem /data/reverse-proxy/certs/zatara.in.fullchain.pem
-cp /usr/local/etc/letsencrypt/live/zatara.in/privkey.pem  /data/reverse-proxy/certs/zatara.in.key
+HP_BUILD_CONTEXT="${HP_BUILD_CONTEXT:-/home/ulises/zatarain/portfolio/hp/reverse-proxy}"
+CERT_DIR="${HP_BUILD_CONTEXT}/certs"
 
-pot exec -p reverse-proxy nginx -s reload
+mkdir -p "$CERT_DIR"
+cp /usr/local/etc/letsencrypt/live/zatara.in/fullchain.pem "$CERT_DIR/zatara.in.fullchain.pem"
+cp /usr/local/etc/letsencrypt/live/zatara.in/privkey.pem  "$CERT_DIR/zatara.in.key"
+chmod 600 "$CERT_DIR/zatara.in.key"
+
+# harry-potter v0.1.0 has no runtime volumes, so rebuild the image with the
+# renewed certificate. Because nginx.hcl runs hp directly, stop and remove the
+# jail before restarting the Nomad job so the replacement can reuse its name.
+hp build -t reverse-proxy:latest "$HP_BUILD_CONTEXT"
+hp stop reverse-proxy >/dev/null 2>&1 || true
+sleep 1
+
+attempt=1
+while [ "$attempt" -le 10 ]; do
+  if output=$(hp rm reverse-proxy 2>&1); then
+    break
+  fi
+  case "$output" in
+    *busy*) sleep 1 ;;
+    *) break ;;
+  esac
+  attempt=$((attempt + 1))
+done
+
+nomad job restart -yes nginx
 
 # pfSense+ and Pi-hole deployment script
 

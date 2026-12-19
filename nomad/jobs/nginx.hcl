@@ -21,17 +21,20 @@ job "nginx" {
       driver = "raw_exec"
 
       config {
-        command = "sh"
+        command = "/usr/local/bin/hp"
         args = [
-          "-c",
-          "exec pot exec -p reverse-proxy nginx -g 'daemon off;'"
+          "run",
+          "--name", "reverse-proxy",
+          "-p", "80:80",
+          "-p", "443:443",
+          "reverse-proxy:latest"
         ]
       }
 
-      # Environment variables
+      # hp reads its configuration from $HOME, which raw_exec may not set to
+      # /root, so pass the external interface explicitly for pf redirects.
       env {
-        NGINX_WORKER_PROCESSES = "auto"
-        NGINX_WORKER_CONNECTIONS = "1024"
+        HARRY_POTTER_NETWORK_EXTERNAL_INTERFACE = "wlan0"
       }
 
       # Resource allocation
@@ -62,7 +65,8 @@ job "nginx" {
     value     = "freebsd"
   }
 
-  # Note: Config and certificates are managed within the Pot jail filesystem
+  # Note: Config and certificates are baked into the harry-potter image by
+  # hp/reverse-proxy/Jailfile; rebuild the image before restarting this job.
   # Update strategy
   update {
     max_parallel      = 1

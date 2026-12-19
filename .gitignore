@@ -155,3 +155,11 @@ pids
 
 # Temporary Public Content
 /web/public/me/*
+
+#####################################################
+################ harry-potter Certificates ##########
+#####################################################
+
+# TLS material used by the reverse-proxy Jailfile build context.
+/hp/reverse-proxy/certs/*
+!/hp/reverse-proxy/certs/.gitkeep
