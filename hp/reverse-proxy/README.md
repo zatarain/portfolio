@@ -80,10 +80,11 @@ hp rm reverse-proxy-test
 
 ## Nomad deployment
 
-`nomad/jobs/nginx.hcl` runs `nomad/jobs/scripts/reverse-proxy-hp.sh` as a
-`raw_exec` task. The script runs `hp run` in attached mode so Nomad tracks the
-Nginx process, and stops and removes the `reverse-proxy` jail on `EXIT`, `INT`
-and `TERM` while retrying removal if ZFS is briefly busy.
+`nomad/jobs/nginx.hcl` runs `/usr/local/bin/hp run` directly as a `raw_exec`
+task. Because `hp` reads its configuration from `$HOME`, which Nomad's
+`raw_exec` task may not set to `/root`, the job sets
+`HARRY_POTTER_NETWORK_EXTERNAL_INTERFACE=wlan0` so `pf` redirects are installed
+on the external interface.
 
 Build the image before starting or updating the job:
 
@@ -91,6 +92,16 @@ Build the image before starting or updating the job:
 cd hp/reverse-proxy
 hp build -t reverse-proxy:latest .
 cd ../..
+nomad job run nomad/jobs/nginx.hcl
+```
+
+Because `hp run` is invoked directly, stopping the Nomad job may leave the
+`reverse-proxy` jail and its state behind. Clean it up before restarting:
+
+```sh
+nomad job stop nginx
+hp stop reverse-proxy
+hp rm reverse-proxy
 nomad job run nomad/jobs/nginx.hcl
 ```
 
