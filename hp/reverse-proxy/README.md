@@ -18,31 +18,80 @@ chmod 600 certs/zatara.in.key
 ```
 
 Because harry-potter v0.1.0 has no runtime volumes, certificates are part of the
-image layer. Rebuild and recreate the jail after renewing them.
+image layer. The certbot deploy hook (`nomad/jobs/scripts/certbot-deploy.sh`)
+copies renewed certificates into `hp/reverse-proxy/certs`, rebuilds
+`reverse-proxy:latest` and restarts the Nomad `nginx` job. The hook defaults to
+`/home/ulises/zatarain/portfolio/hp/reverse-proxy`; set `HP_BUILD_CONTEXT` in
+the Nomad environment if the repository lives elsewhere.
 
-## Build and run
+## Host prerequisites
 
 On FreeBSD 14.5 as root, with `hp` installed and `hp host-setup` completed:
+
+- Configure `network.external_interface` in `/root/.harry-potter/config.yaml`
+  to the interface with the default route (for example `wlan0`) so `hp run -p`
+  installs its `pf` redirects on the right interface.
+- Add outbound NAT for the jail subnet to `/etc/pf.conf` (harry-potter v0.1.0
+  does not manage outbound NAT). Without it build jails cannot resolve or
+  download packages:
+
+  ```pf
+  nat on wlan0 inet from 10.0.0.0/24 to any -> (wlan0)
+  ```
+
+  Reload with `pfctl -nf /etc/pf.conf && pfctl -f /etc/pf.conf`. Replace
+  `wlan0` with your external interface.
+
+## Build and run
 
 ```sh
 hp pull freebsd:14.5-RELEASE
 hp build -t reverse-proxy:latest .
 
 # Stop the existing reverse-proxy pot first if publishing the standard ports.
-hp run -d --name hp-reverse-proxy -p 80:80 -p 443:443 reverse-proxy:latest
+hp run -d --name reverse-proxy -p 80:80 -p 443:443 reverse-proxy:latest
 
 hp ps
-hp exec hp-reverse-proxy /usr/local/sbin/nginx -t
+hp exec reverse-proxy /usr/local/sbin/nginx -t
 fetch -I http://127.0.0.1/
-hp stop hp-reverse-proxy
-hp rm hp-reverse-proxy
 ```
 
 To smoke-test alongside the existing pot without stopping it, publish
 different host ports instead:
 
 ```sh
-hp run -d --name hp-reverse-proxy -p 8080:80 -p 8443:443 reverse-proxy:latest
+hp run -d --name reverse-proxy-test -p 8080:80 -p 8443:443 reverse-proxy:latest
+```
+
+The HTTP redirect points at standard HTTPS (port 443), so test the alternate
+HTTPS port directly:
+
+```sh
+fetch -v -o /dev/null http://127.0.0.1:8080/
+fetch --no-verify-peer --no-verify-hostname -o /dev/null https://127.0.0.1:8443/
+```
+
+Clean up a manual jail with:
+
+```sh
+hp stop reverse-proxy-test
+hp rm reverse-proxy-test
+```
+
+## Nomad deployment
+
+`nomad/jobs/nginx.hcl` runs `nomad/jobs/scripts/reverse-proxy-hp.sh` as a
+`raw_exec` task. The script runs `hp run` in attached mode so Nomad tracks the
+Nginx process, and stops and removes the `reverse-proxy` jail on `EXIT`, `INT`
+and `TERM` while retrying removal if ZFS is briefly busy.
+
+Build the image before starting or updating the job:
+
+```sh
+cd hp/reverse-proxy
+hp build -t reverse-proxy:latest .
+cd ../..
+nomad job run nomad/jobs/nginx.hcl
 ```
 
 The upstream `proxy_pass` targets (`127.0.0.1:3000` and `127.0.0.1:5000`) match

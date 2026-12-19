@@ -23,18 +23,16 @@ job "nginx" {
       config {
         command = "/usr/local/bin/hp"
         args = [
-          "run",
-          "--name", "reverse-proxy",
-          "-p", "80:80",
-          "-p", "443:443",
-          "reverse-proxy:latest"
+          "-c",
+          "exec $NOMAD_TASK_DIR/reverse-proxy-hp"
         ]
       }
 
-      # hp reads its configuration from $HOME, which raw_exec may not set to
-      # /root, so pass the external interface explicitly for pf redirects.
-      env {
-        HARRY_POTTER_NETWORK_EXTERNAL_INTERFACE = "wlan0"
+      # Launcher for the harry-potter reverse-proxy jail
+      template {
+        data        = file("nomad/jobs/scripts/reverse-proxy-hp.sh")
+        destination = "local/reverse-proxy-hp"
+        perms       = "755"
       }
 
       # Resource allocation

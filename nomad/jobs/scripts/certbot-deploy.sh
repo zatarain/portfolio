@@ -10,24 +10,8 @@ cp /usr/local/etc/letsencrypt/live/zatara.in/privkey.pem  "$CERT_DIR/zatara.in.k
 chmod 600 "$CERT_DIR/zatara.in.key"
 
 # harry-potter v0.1.0 has no runtime volumes, so rebuild the image with the
-# renewed certificate. Because nginx.hcl runs hp directly, stop and remove the
-# jail before restarting the Nomad job so the replacement can reuse its name.
+# renewed certificate and restart the Nomad job to replace the jail.
 hp build -t reverse-proxy:latest "$HP_BUILD_CONTEXT"
-hp stop reverse-proxy >/dev/null 2>&1 || true
-sleep 1
-
-attempt=1
-while [ "$attempt" -le 10 ]; do
-  if output=$(hp rm reverse-proxy 2>&1); then
-    break
-  fi
-  case "$output" in
-    *busy*) sleep 1 ;;
-    *) break ;;
-  esac
-  attempt=$((attempt + 1))
-done
-
 nomad job restart -yes nginx
 
 # pfSense+ and Pi-hole deployment script
